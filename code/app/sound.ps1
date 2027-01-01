@@ -267,6 +267,7 @@ function SetAudio($id,[bool]$enable){
 function ChooseAudio($id,[bool]$enable){
     $c=GetCar $id
     MustBeClosed
+    if($c.Native){SetNative $c $enable;Refresh;return}
     if(!$c.HasAudio){throw 'This car has no complete audio pack.'}
     if(!$enable -or ($c.On -and !(ViseProblem))){SetAudio $id $enable}
     $off=Join-Path $c.Dir 'hazey-sound/off'
@@ -276,7 +277,7 @@ function ChooseAudio($id,[bool]$enable){
 }
 function EnablePack($id){
     $c=GetCar $id
-    if($c.HasAudio -and !(Exists (Join-Path $c.Dir 'hazey-sound/off')) -and !(ViseProblem)){
+    if($c.HasAudio -and !$c.Native -and !(Exists (Join-Path $c.Dir 'hazey-sound/off')) -and !(ViseProblem)){
         SetAudio $id $true
     }
 }

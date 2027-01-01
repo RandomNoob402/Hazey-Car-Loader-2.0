@@ -1,17 +1,20 @@
-# Hazey Car Loader 2.0
+# Hazey Car Loader 2.1
 
 One app for all your car mods: cars that replace a car from the game, extra (standalone) cars, and cars made for VISE. Turn them on and off with one click. For PC, game version 1.0.2.1, offline / single player.
 
-**[Download Hazey Car Loader 2.0 (1 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0/raw/main/Hazey%20Car%20Loader%202.0%20%28by%20hazey%29.zip)**
+**[Download Hazey Car Loader 2.1 (1 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0/raw/main/Hazey%20Car%20Loader%202.1%20%28by%20hazey%29.zip)** · [older version 2.0](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0/raw/main/Hazey%20Car%20Loader%202.0%20%28by%20hazey%29.zip)
 
-![Hazey Car Loader 2.0](screenshot.png)
+**New in 2.1:** standalone cars can have their own engine sound inside the game's audio. No VISE needed, it stays the same after tuning, and the card has a volume slider. Cars with VISE sound keep working next to it.
+
+![Hazey Car Loader](screenshot.png)
 
 ## What it does
 
 - ON/OFF button for every car
 - Drop a car in the window: a zip, an unpacked folder, a zip inside a zip, .rar or .7z (7-Zip may be needed)
 - Find your game by clicking `levels.rpf` or by opening its folder. You do this once for all cars
-- Own engine and gear sound for cars that have it
+- Own engine and gear sound for cars that have it, in the game's audio or through VISE
+- Volume slider for sound in the game's audio
 - Many cars together. A damaged car is left out and tells you why, the others still load
 - Warns when another mod covers your car, and tells you which file it is
 - Backs up your original files before it puts in a replacement car
@@ -26,7 +29,7 @@ One app for all your car mods: cars that replace a car from the game, extra (sta
 5. Download a car from the lists below and drop the zip in the window, no need to unzip it
 6. For a replacement car: click "Find game" and pick `levels.rpf`, then turn the car on
 
-Coming from Hazey Car Loader 1.5 or Hazey Standalone Loader? Pick the same game folder and launcher. Your cars show up by themselves. Use only one of the apps at a time.
+Coming from Hazey Car Loader 1.5, 2.0 or Hazey Standalone Loader? Pick the same game folder and launcher. Your cars show up by themselves. Use only one of the apps at a time.
 
 More help is in [README.txt](README.txt). Making a car with sound? See [SOUND.txt](SOUND.txt).
 
@@ -61,7 +64,7 @@ The credits of the 3D models are in the README inside each zip.
 
 Using Real Florida Overhaul? Untick "Car badges" in its installer (Customize parts), otherwise it overwrites the S65, M5, RS5, RS7-R and M3 Touring.
 
-Custom sound needs [VISE](https://github.com/letilav0/VISE) in your launcher. Without it the car still works, with the sound of the original car.
+Cars with a `.hzsound` file have their sound in the game's audio and do not need VISE. Custom sound in other cars needs [VISE](https://github.com/letilav0/VISE) in your launcher. Without it the car still works, with the sound of the original car.
 
 ## Is it safe?
 

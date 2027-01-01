@@ -16,6 +16,7 @@ $script:Result=$null
 $script:Dirty=$false
 $script:Running=$false
 $script:Cards=@{}
+$script:VolumeWish=@{}
 $script:Yes=$null
 $script:BannerDo=$null
 $script:Back=$null
@@ -154,17 +155,34 @@ function Picture($f) {
     New-Object Windows.Media.ImageBrush -Property @{ImageSource=$i;Stretch='UniformToFill'}
 }
 
+# Saves the chosen volumes.
+function SaveVolumes {
+    $volumeTimer.Stop()
+    $wish=$script:VolumeWish
+    $script:VolumeWish=@{}
+    if(!$wish.Count){ return }
+    Try-Do {
+        foreach($id in @($wish.Keys)){ SetVolume (GetCar $id) $wish[$id] }
+        RunCheck
+    }
+}
+$volumeTimer=New-Object Windows.Threading.DispatcherTimer -Property @{
+    Interval=[TimeSpan]::FromMilliseconds(600)
+}
+$volumeTimer.Add_Tick({ SaveVolumes })
+$w.Add_Closing({ SaveVolumes })
+
 # Makes the card of one car: photo, switch and buttons.
 function NewCard($c) {
     $e=Xaml 'card.xaml'
     $o=@{Root=$e;Off=$false}
-    foreach($n in 'Photo','NoPhoto','Name','Sub','Switch','State','Copy','Menu','Audio') {
+    foreach($n in 'Photo','NoPhoto','Name','Sub','Switch','State','Copy','Menu','Audio','VolumeRow','Volume','VolumeText') {
         $o[$n]=$e.FindName($n)
     }
     $o.Switch.Style=Color 'Switch'
     $o.Copy.Style=Color 'Small'
     $o.Menu.Style=Color 'Small'
-    foreach($n in 'Switch','Copy','Menu','Audio'){ $o[$n].Tag=$c.Id }
+    foreach($n in 'Switch','Copy','Menu','Audio','Volume'){ $o[$n].Tag=$c.Id }
     if($c.Picture) {
         try{ $o.Photo.Background=Picture $c.Picture } catch{ Show $o.NoPhoto $true }
     } else{ Show $o.NoPhoto $true }
@@ -179,7 +197,18 @@ function NewCard($c) {
     $o.Audio.Add_Click({
         $script:AudioPick=$this.Tag
         $script:AudioValue=[bool]$this.IsChecked
-        Try-Do {ChooseAudio $script:AudioPick $script:AudioValue}
+        Try-Do {
+            ChooseAudio $script:AudioPick $script:AudioValue
+            if((GetCar $script:AudioPick).Native){ RunCheck }
+        }
+    })
+    $o.Volume.Add_ValueChanged({
+        $script:Cards[$this.Tag].VolumeText.Text="$([int]$this.Value)%"
+        if($script:Drawing){ return }
+        # wait until the slider stands still, then make the cars ready once
+        $script:VolumeWish[$this.Tag]=[int]$this.Value
+        $volumeTimer.Stop()
+        $volumeTimer.Start()
     })
     $o.Copy.Add_Click({
         $x=GetCar $this.Tag
@@ -244,7 +273,7 @@ function DrawPage {
         return
     }
     Show $uiEmptyBtn $true
-    $script:ViseIssue=if($script:Base -and ($script:Cars|Where-Object HasAudio)){ViseProblem}else{''}
+    $script:ViseIssue=if($script:Base -and ($script:Cars|Where-Object {$_.HasAudio -and !$_.Native})){ViseProblem}else{''}
     $n=@($script:Cars | Where-Object On).Count
     $busy=[bool]$script:Check
     $r=$script:Result
@@ -271,10 +300,15 @@ function DrawPage {
         $script:Drawing=$true
         $o.Switch.IsChecked=$c.On
         $o.Audio.IsChecked=$c.AudioWanted
-        $o.Audio.IsEnabled=!$lock -and $c.HasAudio
+        $o.Audio.IsEnabled=!$lock -and ($c.HasAudio -or $c.Native)
         $o.Audio.ToolTip=$c.AudioNote
         $o.Audio.Opacity=if($o.Audio.IsEnabled){1.0}else{0.52}
-        $o.Audio.Content=if(!$c.HasAudio){'Custom sound (not included)'}else{'Custom sound'}
+        Show $o.VolumeRow $c.Native
+        if($c.Native -and !$script:VolumeWish.ContainsKey($c.Id)){ $o.Volume.Value=$c.Volume; $o.VolumeText.Text="$($c.Volume)%" }
+        $o.VolumeRow.IsEnabled=!$lock -and $c.NativeOn
+        $o.VolumeRow.Opacity=if($o.VolumeRow.IsEnabled){1.0}else{0.52}
+        $o.Audio.IsChecked=$c.AudioWanted -or $c.NativeOn
+        $o.Audio.Content=if($c.Native){'Custom sound (in the game, no VISE needed)'}elseif(!$c.HasAudio){'Custom sound (not included)'}else{'Custom sound (VISE)'}
         $script:Drawing=$false
         $o.Switch.IsEnabled=!$lock -and (!$c.Broken -or $c.On)
         [Windows.Automation.AutomationProperties]::SetName($o.Switch,"$($c.Name), on or off")

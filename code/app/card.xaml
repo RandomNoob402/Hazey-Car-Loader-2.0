@@ -8,6 +8,10 @@
       <TextBlock x:Name="State" Grid.Row="1" Grid.ColumnSpan="2" FontSize="13" Margin="0,9,0,0" TextWrapping="Wrap"/>
       <StackPanel Grid.Row="2" Grid.ColumnSpan="2">
         <CheckBox x:Name="Audio" Content="Custom sound" Foreground="#E8EDF7" FontSize="13" Margin="0,10,0,0" ToolTipService.ShowOnDisabled="True"/>
+        <Grid x:Name="VolumeRow" Margin="0,8,0,0" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="46"/></Grid.ColumnDefinitions>
+          <TextBlock Text="Volume" Foreground="#A3ABBA" FontSize="13" VerticalAlignment="Center"/>
+          <Slider x:Name="Volume" Grid.Column="1" Minimum="20" Maximum="200" Value="100" TickFrequency="10" IsSnapToTickEnabled="True" SmallChange="10" LargeChange="20" Margin="10,0" VerticalAlignment="Center" AutomationProperties.Name="Volume of the custom sound" ToolTip="100% is how the maker made it. Counts from the next start of the game."/>
+          <TextBlock x:Name="VolumeText" Grid.Column="2" Text="100%" FontSize="13" TextAlignment="Right" VerticalAlignment="Center"/></Grid>
         <Grid Margin="0,12,0,4"><Button x:Name="Copy" HorizontalAlignment="Left" Content="Copy spawn code"/><Button x:Name="Menu" HorizontalAlignment="Right" Content="More"/></Grid></StackPanel>
     </Grid></Grid>
 </Border>

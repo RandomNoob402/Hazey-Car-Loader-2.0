@@ -1,4 +1,4 @@
-HAZEY CAR LOADER 2.0
+HAZEY CAR LOADER 2.1
 Offline single player | Game 1.0.2.1 | Windows
 
 GET STARTED
@@ -72,6 +72,18 @@ Another mod can put its own model over the same car of the game. The app
 warns you and names the file. In Real Florida Overhaul: untick Car badges.
 
 CUSTOM SOUND
+There are two kinds. The card shows which one a car has.
+
+In the game (standalone cars with a .hzsound file)
+No VISE needed. The sound is joined with the game's own audio in memory, your
+game files stay as they are. It stays the same after tuning. The Volume slider
+on the card goes from 20% to 200%; 100% is how the maker made it. A change
+counts from the next start of the game. Clear Custom sound for the sound of
+the donor car. Several cars can have this sound together, as long as they do
+not use the same sound bank. If two do, one of them gets its donor's sound and
+its card tells you. A car with this sound never gets the VISE sound as well.
+
+With VISE (cars with a SOUND or hazey-sound folder)
 Requires VISE with engine_bind, vise-luau.asi and scripts/lib/audio.luau.
 The app checks the launcher root, bin-test and bin. Remove duplicate manual
 sound scripts for the same model before enabling managed audio.

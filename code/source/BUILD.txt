@@ -15,8 +15,8 @@ Your own build can differ a little more: the output name, the folder and the ver
 
 SHA-256 OF THE FILES IN THE APP
 0999a1a8bc694acc93c1a418687c539eaaab5e465068911caec60de445a67109  car_switch.dll
-bfd627ecc5c33ad2ca754735001c3fa2bcdd0beea5bf06f2d19d652859cfd805  hazeybuild.exe
-d5ab466155392f141f2b1d2556ea053d7adc0ede2b5024ba70207dcadbc16ba0  hazeyloader.dll
+820361152953a9565fb685745d6031807c10d651c3003cd63446b71105382503  hazeybuild.exe
+103374d1c380b8a703813a0201bc8d61499447b5343603286248e427a9df0a2d  hazeyloader.dll
 4dcda8acb02d8715d6f7cf744b1446576c3bc57bbc7ca522defe05e1328180fc  HazeyGear.asi
 
 OPTIONAL SHIFT AUDIO (APP 0.7.2)

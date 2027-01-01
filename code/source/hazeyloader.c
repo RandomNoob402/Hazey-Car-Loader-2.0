@@ -682,7 +682,7 @@ static void game_already_there(void) {
  * The game looks its sound up by the name of the model; a new name gets a plain spare sound. At that one place the
  * number of the donor car's sound is filled in. For game version 1.0.2.1 only. (hazey) */
 #define MAX_CARS 64
-static struct { char name[32], title[200]; uint64_t model; uint32_t sound; } g_car[MAX_CARS];
+static struct { char name[32], title[200]; uint64_t model; uint32_t sound; int native; } g_car[MAX_CARS];
 static int g_cars;
 
 static void read_cars(const wchar_t *path) {
@@ -696,6 +696,23 @@ static void read_cars(const wchar_t *path) {
     fclose(f);
 }
 
+/* native.txt: the cars with a sound of their own inside the game's audio */
+static void read_native(const wchar_t *path) {
+    FILE *f = _wfopen(path, L"rb"); char line[64];
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        for (int i = 0; i < g_cars; i++) if (!strcmp(line, g_car[i].name)) g_car[i].native = 1;
+    }
+    fclose(f);
+}
+
+/* A car without a number gets ours. A tuned car has the number of a stock engine there: only a car with its own sound
+ * keeps its own then; the others get what the game chose, as always. */
+static int use_own_sound(uint32_t chosen, uint32_t own, int native) {
+    return own && chosen != own && (!chosen || native);
+}
+
 enum { PLEK = 0xdef2c3, DOEL = 0xdef480 };
 typedef void *(*Zoek)(uint8_t *geluid, uint32_t reserve);
 static Zoek spel_zoek;
@@ -707,11 +724,13 @@ static volatile LONG gemeld[MAX_CARS];
 static void *zoek(uint8_t *geluid, uint32_t reserve) {
     uint8_t *a = *(uint8_t **)(geluid + 0xb0), *m = a ? *(uint8_t **)(a + 0x20) : 0;
     uint32_t *nr = (uint32_t *)(geluid + 0x62c);
-    if (m && !*nr) {
+    if (m) {
         uint64_t model = *(uint64_t *)(m + 0x60);
-        for (int i = 0; i < g_cars; i++) if (model == g_car[i].model && g_car[i].sound) {
+        for (int i = 0; i < g_cars; i++) if (model == g_car[i].model && use_own_sound(*nr, g_car[i].sound, g_car[i].native)) {
+            uint32_t chosen = *nr;
             *nr = g_car[i].sound;
             void *r = spel_zoek(geluid, reserve);
+            if (!r && chosen) { *nr = chosen; r = spel_zoek(geluid, reserve); } /* never silent: the game's own choice */
             if (InterlockedIncrement(&gemeld[i]) <= 3) { char t[128]; snprintf(t, sizeof t, "sound set: %s, %s", g_car[i].name, r ? "found" : "NOT found"); meld(t); }
             return r;
         }
@@ -944,6 +963,8 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     }
     _snwprintf(path, MAX_PATH + 300, L"%ls\\hazeyloader\\cache\\cars.tsv", dir);
     read_cars(path);
+    _snwprintf(path, MAX_PATH + 300, L"%ls\\hazeyloader\\cache\\native.txt", dir);
+    read_native(path);
     if (g_cars) menu_lines(); /* before the other mods load */
     if (g_cars) { /* a thread: it starts when this DLL is loaded, and waits for the game */
         HMODULE stay;

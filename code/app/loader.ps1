@@ -5,7 +5,7 @@
 # It remembers your launcher folder in settings.txt next to this script. It does not use the internet. (One menu item opens the GitHub page in your browser, only when you click it.)
 param([ValidateSet('Window','List','On','Off','Add','Remove','Check','Report','RemoveLoader','OtherOff','SoundOn','SoundOff')][string]$Do='Window',[string]$Launcher='',[string]$Car='',[string]$File='',[string]$Picture='',[string]$Scene='')
 $ErrorActionPreference='Stop'
-$appVersion='2.0'
+$appVersion='2.1'
 $here=$PSScriptRoot
 $top=Split-Path $here -Parent
 $note=Join-Path $here 'settings.txt'
@@ -13,13 +13,14 @@ $engine=Join-Path $here 'engine'
 Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem,Microsoft.VisualBasic
 Import-Module (Join-Path $here 'replacers.psm1') -Force -DisableNameChecking
 . (Join-Path $here 'sound.ps1')
+. (Join-Path $here 'native.ps1')
 . (Join-Path $here 'stream.ps1')
 . (Join-Path $here 'convert.ps1')
 . (Join-Path $here 'garage.ps1')
 $engineHash=@{
     'HazeyGear.asi'='4dcda8acb02d8715d6f7cf744b1446576c3bc57bbc7ca522defe05e1328180fc'
-    'hazeyloader.dll'='d5ab466155392f141f2b1d2556ea053d7adc0ede2b5024ba70207dcadbc16ba0'
-    'hazeybuild.exe'='bfd627ecc5c33ad2ca754735001c3fa2bcdd0beea5bf06f2d19d652859cfd805'
+    'hazeyloader.dll'='103374d1c380b8a703813a0201bc8d61499447b5343603286248e427a9df0a2d'
+    'hazeybuild.exe'='820361152953a9565fb685745d6031807c10d651c3003cd63446b71105382503'
     'car_switch.dll'='0999a1a8bc694acc93c1a418687c539eaaab5e465068911caec60de445a67109'
 }
 
@@ -134,7 +135,7 @@ function ReadJson([string]$t) {
 
 # All files a car says it needs.
 function Needed($j) {
-    @(@($j.grafts)+@($j.parts) | Where-Object { $_ } | ForEach-Object { $_.path })+@($j.patches)+@($j.register) | Where-Object {
+    @(@($j.grafts)+@($j.parts) | Where-Object { $_ } | ForEach-Object { $_.path })+@($j.patches)+@($j.register)+@($j.native_sound.path) | Where-Object {
         $_
     } | Select-Object -Unique
 }
@@ -164,6 +165,9 @@ function ReadCar($dir) {
         AudioOn=$false
         AudioWanted=$false
         AudioNote='This mod does not include custom sound.'
+        Native=$false
+        NativeOn=$false
+        Volume=100
     }
     try {
         $j=ReadJson ([IO.File]::ReadAllText((Join-Path $dir 's21car.json')))
@@ -204,6 +208,7 @@ function ReadCar($dir) {
             if(!$c.AudioNote){$c.AudioNote='Use the included RPM sounds. Uncheck to use the original engine.'}
         }
     }catch{$c.AudioNote=$_.Exception.Message}
+    ReadNative $c $j
     $c.On=Exists (Join-Path $script:Mods "$($c.Id).dll")
     $c.Picture=@((Join-Path $dir 'preview.jpg'),(KnownFile $c.Id 'preview.jpg')) | Where-Object {
         $_ -and (Exists $_)
@@ -533,6 +538,7 @@ function AddCar($src) {
             if($was -and $hasSound -and (Exists (Join-Path $dir 'hazey-sound/off'))){
                 [IO.File]::WriteAllText((Join-Path $new 'hazey-sound/off'),'off')
             }
+            if($was){ KeepNative $dir $new }
             if($active){SetAudio $id $false}
             if($was){ [IO.Directory]::Move($dir,$old) }
             try{ [IO.Directory]::Move($new,$dir) } catch {
@@ -617,7 +623,10 @@ function EndCheck($k) {
                 $r.Cars[$m.Groups[1].Value]="Left out: $($m.Groups[2].Value.Trim())"
                 $r.Left+=$m.Groups[1].Value
             }
-            foreach($m in [regex]::Matches([IO.File]::ReadAllText($l),'(?m)^car (\w+): (already in the game.*|.* left out: .*)$')) {
+            foreach($m in [regex]::Matches([IO.File]::ReadAllText($l),'(?m)^car (\w+): own sound left out: (.*)$')) {
+                $r.Cars[$m.Groups[1].Value]="Works, but with the sound of its donor: $($m.Groups[2].Value.Trim())"
+            }
+            foreach($m in [regex]::Matches([IO.File]::ReadAllText($l),'(?m)^car (\w+): (already in the game.*|(?!own sound).* left out: .*)$')) {
                 $r.Cars[$m.Groups[1].Value]=if($m.Groups[2].Value -like 'already*') {
                     'Already in the game in another way, so not added twice'
                 } else{'Works, but a badge or texture was skipped because of another mod'}

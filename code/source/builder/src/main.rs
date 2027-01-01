@@ -19,10 +19,12 @@ use std::path::{Path, PathBuf};
 use vicerpf_core::{exe::Exe, rpf::{Archive, Source}, write::{graft, needs, Graft}};
 
 mod reg;
+mod snd;
 mod vc;
 
-const VERSION: &str = "hazeybuild 3 (s21build 6)";
+const VERSION: &str = "hazeybuild 4 (s21build 6)";
 const PACKS: &str = "packs.rpf";
+const AUDIO: &str = "audio.rpf";
 const SHEETS: u64 = 0x323d_f7ea_46ec_4c21; // nested archive of the cars' sheets
 const MERGED: u64 = 0x6c51_5f36_5f7b_df08; // lights_and_vehicleinfo
 const CONTENT: u64 = 0xfbdb_cf41_2c1e_487f; // vehiclecontent
@@ -98,6 +100,36 @@ fn patch_build(sp: &[u8], game: &Path) -> Result<Vec<u8>> {
 struct Spec { name: u64, ty: Option<u8>, like: Option<u64>, h32: Option<u32>, virt: u64, bytes: Vec<u8>, needs: Vec<u64> }
 struct Car { name: String, dir: PathBuf, json: Value }
 
+/// the sound the cars bring for the game's own audio, put together car by car
+#[derive(Default)]
+struct Sounds { stock: Option<(Vec<u8>, Vec<u8>)>, now: Option<(Vec<u8>, Vec<u8>)>, banks: BTreeMap<(u64, u64), Vec<u8>>, cars: Vec<String> }
+
+/// adds one car's sound; nothing is changed when it does not fit
+fn add_sound(exe: &Exe, game: &Path, c: &Car, files: &Files, all: &mut Sounds) -> Result<String> {
+    let n = &c.json["native_sound"];
+    let p = n["path"].as_str().context("native_sound path")?;
+    ensure!(!p.contains("..") && !p.contains(['/', '\\', ':']), "{p}: a file of the car's folder only");
+    let d = std::fs::read(c.dir.join(p)).with_context(|| format!("{p} is missing"))?;
+    let k = snd::open(&d)?;
+    let at = (hex(&n["archive"])?, hex(&n["bank"])?);
+    // the volume slider of the app: a number of dB in a small text file
+    let db = read_text(&c.dir.join("native-sound-volume.txt")).and_then(|t| t.trim().parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0).clamp(-20.0, 10.0);
+    // an older car that replaces the whole sound list cannot be joined with
+    let taken = |a: u64, name: u64| files.get(AUDIO).and_then(|f| f.get(&a)).is_some_and(|l| l.iter().any(|s| s.name == name));
+    ensure!(!taken(snd::LISTS, snd::NAMES) && !taken(snd::LISTS, snd::SOUNDS) && !taken(at.0, at.1), "another car that is on replaces the game's sound files");
+    ensure!(!all.banks.contains_key(&at), "another car that is on already uses this sound bank");
+    if all.stock.is_none() { all.stock = Some((get(exe, game, AUDIO, snd::LISTS, snd::NAMES)?, get(exe, game, AUDIO, snd::LISTS, snd::SOUNDS)?)); }
+    let s = all.stock.as_ref().unwrap();
+    let now = all.now.as_ref().unwrap_or(s);
+    let next = (snd::add(&s.0, &now.0, k.names)?, snd::add(&s.1, &now.1, &k.louder(db)?)?);
+    let bank = snd::bank(&get(exe, game, AUDIO, at.0, at.1)?, k.bank)?;
+    let note = format!("{} bytes of recordings, volume {db:+} dB", bank.len());
+    all.now = Some(next);
+    all.banks.insert(at, bank);
+    all.cars.push(c.name.clone());
+    Ok(note)
+}
+
 fn hex(v: &Value) -> Result<u64> { Ok(u64::from_str_radix(v.as_str().context("a hash")?, 16)?) }
 
 fn log(f: &mut Option<std::fs::File>, s: &str) {
@@ -117,7 +149,7 @@ fn signature(cars: &[Car], shared: &Path, game: &Path) -> Result<String> {
     add(&game.join("game_scarlett_master.exe"))?;
     add(&game.join(PACKS))?;
     // the other archives too: a car mod that writes in them means building again
-    for f in ["levels.rpf", "common.rpf", "navmeshes.rpf", "anim.rpf", "data.rpf"] { let p = game.join(f); if p.is_file() { add(&p)?; } }
+    for f in ["levels.rpf", "common.rpf", "navmeshes.rpf", "anim.rpf", "data.rpf", "audio.rpf"] { let p = game.join(f); if p.is_file() { add(&p)?; } }
     let mut dirs: Vec<PathBuf> = cars.iter().map(|c| c.dir.clone()).collect();
     if !cars.is_empty() && shared.is_dir() { dirs.push(shared.to_path_buf()); }
     for d in dirs {
@@ -390,6 +422,18 @@ fn run() -> Result<()> {
         }
         return Ok(())
     }
+    // --snd <stock names> <stock sounds> <stock bank> <out folder> <package>..: the packages joined (the bank: of the last one)
+    if a.first().map(|s| s.as_str()) == Some("--snd") {
+        let (n, s, b) = (std::fs::read(&a[1])?, std::fs::read(&a[2])?, std::fs::read(&a[3])?);
+        let (mut n1, mut s1, mut b1) = (n.clone(), s.clone(), b.clone());
+        for p in &a[5..] {
+            let d = std::fs::read(p)?;
+            let k = snd::open(&d)?;
+            (n1, s1, b1) = (snd::add(&n, &n1, k.names)?, snd::add(&s, &s1, &k.louder(std::env::var("HZ_DB").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0))?)?, snd::bank(&b, k.bank)?);
+        }
+        for (f, d) in [("names.rel", n1), ("sounds.rel", s1), ("bank.awc", b1)] { std::fs::write(Path::new(&a[4]).join(f), d)?; }
+        return Ok(())
+    }
     if a.first().map(|s| s.as_str()) == Some("--vc") {
         std::fs::write(&a[1], vc::merge(&std::fs::read(&a[2])?, &a[3..])?)?;
         return Ok(())
@@ -443,6 +487,7 @@ fn run() -> Result<()> {
         }
         cars = keep;
     }
+    let mut sounds = Sounds::default();
     if !cars.is_empty() {
         let exe = Exe::load(&game.join("game_scarlett_master.exe"))?;
         let mut files: Files = BTreeMap::new();
@@ -541,6 +586,22 @@ fn run() -> Result<()> {
             let virt = if *resource { out.len() as u64 } else { 0 };
             list.push(Spec { name: *name, ty: *ty, like: None, h32: None, virt, bytes: out, needs: vec![] });
         }
+        // the cars' own sound in the game's audio. It never keeps a car out: without it the car has the sound of its donor
+        for c in &cars {
+            if c.json["native_sound"].is_null() { continue }
+            if c.dir.join("native-sound-off").exists() { log(&mut lf, &format!("car {}: own sound switched off", c.name)); continue }
+            match add_sound(&exe, &game, c, &files, &mut sounds) {
+                Ok(n) => log(&mut lf, &format!("car {}: own sound in the game, {n}", c.name)),
+                Err(e) => log(&mut lf, &format!("car {}: own sound left out: {e:#}", c.name)),
+            }
+        }
+        if let Some((names, list)) = sounds.now.take() {
+            let audio = files.entry(AUDIO.into()).or_default();
+            let mut put = |a: u64, name: u64, bytes: Vec<u8>| audio.entry(a).or_default().push(Spec { name, ty: None, like: None, h32: None, virt: 0, bytes, needs: vec![] });
+            put(snd::LISTS, snd::NAMES, names);
+            put(snd::LISTS, snd::SOUNDS, list);
+            for ((a, name), b) in std::mem::take(&mut sounds.banks) { put(a, name, b); }
+        }
         for (file, archives) in &files {
             let t = std::time::Instant::now();
             let p = patch(&exe, &game, file, archives).with_context(|| format!("building the patch of {file}"))?;
@@ -554,8 +615,13 @@ fn run() -> Result<()> {
     for c in &cars {
         let Some(m) = c.json["model"].as_str() else { continue };
         let title: String = c.json["title"].as_str().unwrap_or(&c.name).chars().filter(|x| !x.is_control()).collect();
-        tsv += &format!("{}\t{}\t{:08x}\t{}\n", c.name, m, c.json["sound"].as_str().map_or(0, vc::joaat), title);
+        // a car with its own sound in the game: that one, or its donor's when it is off or did not fit
+        let own = sounds.cars.contains(&c.name);
+        let sound = if own { c.json["native_sound"]["name"].as_str() } else { c.json["sound"].as_str() }.map_or(0, vc::joaat);
+        tsv += &format!("{}\t{}\t{:08x}\t{}\n", c.name, m, sound, title);
     }
+    // these keep their own sound after tuning too
+    std::fs::write(tmp.join("native.txt"), sounds.cars.iter().map(|n| format!("{n}\n")).collect::<String>())?;
     std::fs::write(tmp.join("cars.tsv"), tsv)?;
     std::fs::write(tmp.join("state.txt"), format!("{sig}\n{}\n", cars.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(",")))?;
     log(&mut lf, &format!("done in {:.1} s", t0.elapsed().as_secs_f32()));
