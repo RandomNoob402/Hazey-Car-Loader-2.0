@@ -1,8 +1,10 @@
-# Hazey Car Loader 2.1
+# Hazey Car Loader 2.1.1
 
 One app for all your car mods: cars that replace a car from the game, extra (standalone) cars, and cars made for VISE. Turn them on and off with one click. For PC, game version 1.0.2.1, offline / single player.
 
-**[Download Hazey Car Loader 2.1 (1 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0/raw/main/Hazey%20Car%20Loader%202.1%20%28by%20hazey%29.zip)** · [older version 2.0](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0/raw/main/Hazey%20Car%20Loader%202.0%20%28by%20hazey%29.zip)
+**[Download Hazey Car Loader 2.1.1 (1 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0/raw/main/Hazey%20Car%20Loader%202.1.1%20%28by%20hazey%29.zip)** · older versions: [2.1](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0/raw/main/Hazey%20Car%20Loader%202.1%20%28by%20hazey%29.zip) · [2.0](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0/raw/main/Hazey%20Car%20Loader%202.0%20%28by%20hazey%29.zip)
+
+**New in 2.1.1:** when a game file is in use, the app tries again by itself. If that does not work, it tells you which file it is and, if Windows knows it, which program uses it. The report for help has this too.
 
 **New in 2.1:** standalone cars can have their own engine sound inside the game's audio. No VISE needed, it stays the same after tuning, and the card has a volume slider. Cars with VISE sound keep working next to it.
 

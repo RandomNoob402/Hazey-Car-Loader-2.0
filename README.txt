@@ -1,4 +1,4 @@
-HAZEY CAR LOADER 2.1
+HAZEY CAR LOADER 2.1.1
 Offline single player | Game 1.0.2.1 | Windows
 
 GET STARTED
@@ -61,6 +61,12 @@ Not supported: cars for LNcarLoader, OpenSix, ViceHook or vicerpf only, GTA V ca
 game archives (.rpf). The app tells you which one it is.
 A zip update replaces the car. A changed sound pack is kept in
 mods\hazeyloader\sound-backups.
+
+A GAME FILE IS IN USE
+The app waits a moment and tries again by itself. If it still cannot open the
+file, it names the file and, if Windows knows it, the program that uses it.
+Close that program and try again. The app never closes programs itself.
+The same line is in Help and tools > Copy report for help.
 
 MANY CARS
 The app can build 50 standalone cars together. A damaged car, or two cars that

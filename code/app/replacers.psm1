@@ -74,9 +74,96 @@ function Denied($p){
 }
 # A game file marked Read-only cannot be changed, also not by an administrator: that mark is taken off when you turn a car on or off.
 function Unlock($f){ $a=[IO.File]::GetAttributes($f); if($a -band [IO.FileAttributes]::ReadOnly){ [IO.File]::SetAttributes($f,($a -bxor [IO.FileAttributes]::ReadOnly)) } }
+# Ask Windows for the process names only. Never terminate or restart processes.
+function Get-FileUsers([string]$path){
+ try{
+  if(-not ('Hazey.LockInfo' -as [type])){
+   Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+namespace Hazey {
+ public static class LockInfo {
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  struct Entry {
+   public int pid;
+   public System.Runtime.InteropServices.ComTypes.FILETIME started;
+   [MarshalAs(UnmanagedType.ByValTStr, SizeConst=256)] public string app;
+   [MarshalAs(UnmanagedType.ByValTStr, SizeConst=64)] public string service;
+   public uint type, status, session;
+   public int restartable;
+  }
+  [DllImport("rstrtmgr.dll",CharSet=CharSet.Unicode)]
+  static extern int RmStartSession(out uint session,uint flags,StringBuilder key);
+  [DllImport("rstrtmgr.dll",CharSet=CharSet.Unicode)]
+  static extern int RmRegisterResources(uint session,uint count,string[] names,uint p,IntPtr processes,uint s,IntPtr services);
+  [DllImport("rstrtmgr.dll")]
+  static extern int RmGetList(uint session,out uint needed,ref uint count,[In,Out] Entry[] entries,ref uint reason);
+  [DllImport("rstrtmgr.dll")]
+  static extern int RmEndSession(uint session);
+  public static int[] Query(string file){
+   var ids=new List<int>();
+   uint session;
+   if(RmStartSession(out session,0,new StringBuilder(33))!=0)return ids.ToArray();
+   try{
+    if(RmRegisterResources(session,1,new[]{file},0,IntPtr.Zero,0,IntPtr.Zero)!=0)return ids.ToArray();
+    uint n=0,count=0,reason=0;
+    if(RmGetList(session,out n,ref count,null,ref reason)!=234 || n>512)return ids.ToArray();
+    var entries=new Entry[n];count=n;
+    if(RmGetList(session,out n,ref count,entries,ref reason)==0)
+      for(int i=0;i<count;i++)ids.Add(entries[i].pid);
+   }finally{RmEndSession(session);}
+   return ids.ToArray();
+  }
+ }
+}
+'@
+  }
+  foreach($procId in [Hazey.LockInfo]::Query($path)){
+   $proc=Get-Process -Id $procId -ErrorAction SilentlyContinue
+   if($proc){ "$($proc.ProcessName) (PID $procId)" }
+  }
+ }catch{ return }
+}
+$script:LastFileProblem=''
+function Get-LastFileProblem { $script:LastFileProblem }
 function OpenGame([bool]$write){
-  $open=@{}; try{ for($i=0;$i -lt 3;$i++){ $f=Join-Path $script:Game $names[$i]; if($write){ Unlock $f }; $open[$i]=if($write){ [IO.File]::Open($f,'Open','ReadWrite','None') }else{ [IO.File]::Open($f,'Open','Read','ReadWrite') } }; $open }
-  catch{ foreach($s in $open.Values){ $s.Close() }; if($_.Exception.GetBaseException() -is [UnauthorizedAccessException]){ throw (Denied $f) }; throw 'A game file is still in use. Close the game and the launcher completely.' } }
+ $mode=if($write){'exclusive read/write'}else{'read'}
+ for($attempt=0;$attempt -lt 6;$attempt++){
+  $open=@{}
+  try{
+   for($i=0;$i -lt $names.Count;$i++){
+    $f=Join-Path $script:Game $names[$i]
+    if($write){ Unlock $f }
+    $open[$i]=if($write){ [IO.File]::Open($f,'Open','ReadWrite','None') }else{ [IO.File]::Open($f,'Open','Read','ReadWrite') }
+   }
+   if($write){$script:LastFileProblem=''}
+   return $open
+  }catch{
+   $err=$_.Exception.GetBaseException()
+   foreach($s in $open.Values){$s.Dispose()}
+   $code=$err.HResult -band 65535
+   $locked=$err -is [IO.IOException] -and $code -in 32,33
+   if($locked -and $attempt -lt 5){Start-Sleep -Milliseconds (150*($attempt+1));continue}
+   $reason=if($locked){
+    $users=@(Get-FileUsers $f | Select-Object -Unique -First 4)
+    if($users){"Windows reports an open file handle: "+($users -join ', ')+". Close the relevant app normally and retry."}
+    else{"Windows reported a sharing conflict but did not identify an app. In Resource Monitor > CPU > Associated Handles, search for "+[IO.Path]::GetFileName($f)+"."}
+   }elseif($err -is [UnauthorizedAccessException]){
+    (Denied $names[$i])+' Check that your account has Modify permission on the file.'
+   }elseif($err -is [IO.FileNotFoundException] -or $err -is [IO.DirectoryNotFoundException]){
+    'File missing. Use Find game to check the selected folder.'
+   }else{
+    ($err.Message.Replace($script:Game,'[game]') -replace '(?i)[a-z]:\\Users\\[^\\]+','[user]')
+   }
+   $script:LastFileProblem="Cannot open $($names[$i]) for $mode ($($err.GetType().Name), 0x$($err.HResult.ToString('X8'))). $reason"
+   throw $script:LastFileProblem
+  }
+ }
+}
+
+
 # Cars that someone put in the "cars" folder, as a zip or unzipped. Each one is copied once to the app's own folder in the game folder.
 function ImportCars{ $script:Bad=@() }
 function Refresh($open){
@@ -245,5 +332,5 @@ function Get-ReplacementFolders($id){
  }
 }
 function Remove-OldReplacement($path){Refresh $null;Uninstall (OldCar $path)}
-Export-ModuleMember -Function Get-ReplacementGame,Select-ReplacementGame,Read-Replacements,Import-Replacement,Set-Replacement,Update-Replacement,Restore-Replacements,Test-Recovery,Import-OriginalBackup,Remove-OldReplacement,Get-ReplacementNotes,Get-ReplacementHint,Get-ReplacementFolders,Set-RunNames,Get-GameFiles,Find-Game
+Export-ModuleMember -Function Get-LastFileProblem,Get-ReplacementGame,Select-ReplacementGame,Read-Replacements,Import-Replacement,Set-Replacement,Update-Replacement,Restore-Replacements,Test-Recovery,Import-OriginalBackup,Remove-OldReplacement,Get-ReplacementNotes,Get-ReplacementHint,Get-ReplacementFolders,Set-RunNames,Get-GameFiles,Find-Game
 

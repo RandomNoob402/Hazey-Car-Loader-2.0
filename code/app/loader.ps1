@@ -5,7 +5,7 @@
 # It remembers your launcher folder in settings.txt next to this script. It does not use the internet. (One menu item opens the GitHub page in your browser, only when you click it.)
 param([ValidateSet('Window','List','On','Off','Add','Remove','Check','Report','RemoveLoader','OtherOff','SoundOn','SoundOff')][string]$Do='Window',[string]$Launcher='',[string]$Car='',[string]$File='',[string]$Picture='',[string]$Scene='')
 $ErrorActionPreference='Stop'
-$appVersion='2.1'
+$appVersion='2.1.1'
 $here=$PSScriptRoot
 $top=Split-Path $here -Parent
 $note=Join-Path $here 'settings.txt'
@@ -690,6 +690,7 @@ function Report {
     # text to send along with a question; the name of the Windows user is taken out
     $o=New-Object Text.StringBuilder
     $null=$o.AppendLine("Hazey Car Loader $appVersion").AppendLine("Windows $([Environment]::OSVersion.Version)").AppendLine("Launcher: $($script:Base)")
+    if(Get-LastFileProblem){ $null=$o.AppendLine("File access: $(Get-LastFileProblem)") }
     foreach($c in $script:Cars) {
         $null=$o.AppendLine("Car: $($c.Id) | $($c.Name) | $($c.Version) | $(if($c.On){'on'}else{'off'}) $($c.Broken)")
     }
