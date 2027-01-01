@@ -1,0 +1,44 @@
+HAZEY AUDIO | SCHEMA 1
+
+Use SOUND/ in the car zip next to mods/ for one standalone car or next
+to files/ for a replacement. mods/<id>/hazey-sound/ works too. A single nested audio folder is accepted.
+Keep the audio together. Only supported files are used. Do not pack
+programs or scripts. Keep the vehicle metadata supplied by the car maker.
+
+Required loops (best: mono PCM WAV, 16 bit, 48000 Hz)
+  idle.wav  low.wav  mid.wav  high.wav
+Other normal WAV files (stereo, 8/24/32 bit, other rates) are converted
+on import. Shifts and effects that are too long are faded out.
+MP3 and OGG are not supported. Maximum 20 seconds each. Loop cleanly. The legacy rpm.txt has four
+increasing loop RPM values and a higher reference RPM on one line.
+Example
+850,2100,3500,5300,6500
+
+Optional sound.json, next to the loops or at the root of SOUND/
+{
+  "schema": 1,
+  "rpm": [850, 2100, 3500, 5300, 6500],
+  "volume": 0.70
+}
+RPM in JSON takes priority on import. Volume is greater than 0 and
+at most 1. Keep the JSON under 8192 bytes. Unknown properties are ignored.
+For a new replacement donor include "model" with its 16 hexadecimal
+digits, without 0x. Known donor codes are matched automatically.
+Standalone cars use the model in s21car.json.
+
+Optional shifts, same WAV format, maximum 200 ms each
+  dsg1.wav  dsg2.wav  down1.wav  down2.wav
+The two variants alternate. Fast downshifts are grouped to avoid a
+burst of sounds. Legacy packs with only the dsg pair get silent downshift
+slots. A legacy overrun of up to 32 samples is trimmed on import.
+
+Optional effects, same WAV format, maximum four seconds each
+  pop1.wav  pop2.wav  pop3.wav  turbo.wav  start.wav
+Experimental. Use short clips at a suitable playback level.
+A sustained pull followed by deceleration triggers turbo and one rotating
+pop. This estimates throttle lift from speed. Braking may also trigger it.
+Start plays on entering a supported vehicle at rest. It does not read
+the ignition state. Effects need vise.audio.play and working vehicle calls.
+If unavailable the four engine loops and gear events remain independent.
+Separate interior/exterior, continuous supercharger, ignition stop and
+additional RPM layers are outside schema 1.
