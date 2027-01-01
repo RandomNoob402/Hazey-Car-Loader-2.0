@@ -39,6 +39,7 @@ Extra cars. They do not replace a car, and no game file on your disk is changed.
 
 | Car | Version | Drives and sounds like | Spawn code | Download |
 |---|---|---|---|---|
+| BMW M2 G87 Vorsteiner | 0.2 (test version) | Cypher with its own engine sound, no VISE needed (app 2.1) | `0xED43B143A8CE580F` | [Download (7 MB)](https://github.com/RandomNoob402/cars/raw/main/addon/BMW%20M2%20G87%20Vorsteiner%20ADD-ON%200.2%20%28by%20hazey%29.zip) |
 | BMW M3 CS Touring | 0.6 (test version) | Jugular | `0x09B2D002D0E18DE2` | [Download (7 MB)](https://github.com/RandomNoob402/Hazey-Standalone-Cars/raw/main/cars/BMW%20M3%20CS%20Touring%20ADD-ON%200.6%20%28by%20hazey%29.zip) |
 | BMW M5 Touring (G99) | 0.6 (test version) | Jugular with optional M5 engine and gear sound | `0x237FB1DF01D48B3F` | [Download (9 MB)](https://github.com/RandomNoob402/Hazey-Standalone-Cars/raw/main/cars/BMW%20M5%20Touring%20ADD-ON%200.6%20%28by%20hazey%29.zip) · [0.5 without sound](https://github.com/RandomNoob402/Hazey-Standalone-Cars/raw/main/cars/BMW%20M5%20Touring%20ADD-ON%200.5%20%28by%20hazey%29.zip) |
 | Mercedes-AMG S65 W222 | 1.0 (test version) | Schafter V12 with optional V12 + DSG sound 3.1 | `0x333933EF5F5740D8` | [Download (9 MB)](https://github.com/RandomNoob402/Hazey-Standalone-Cars/raw/main/cars/Mercedes-AMG%20S65%20W222%20-%20STANDALONE%20MET%20SOUND%203.1%20%28by%20hazey%29.zip) |
